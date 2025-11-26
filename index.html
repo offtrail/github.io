@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>My Lists</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f3f4f6;
+            --card: #ffffff;
+            --text: #1f2937;
+            --gray: #9ca3af;
+            --danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            height: 100vh; 
+            height: 100dvh; 
+            overflow: hidden; 
+            background-color: var(--bg);
+        }
+
+        #app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+            background-color: var(--bg);
+        }
+
+        /* --- HEADER --- */
+        header {
+            background-color: var(--primary);
+            color: white;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between; 
+            padding: 0 10px;
+            flex-shrink: 0; 
+            z-index: 50;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .header-left, .header-right {
+            width: 50px; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .header-center {
+            flex: 1; 
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.8rem;
+            cursor: pointer;
+            padding: 0;
+            line-height: 1;
+        }
+
+        #back-btn { display: none; }
+        #download-btn { display: none; font-size: 1.5rem; }
+
+        h1 { margin: 0; font-size: 1.2rem; font-weight: 600; }
+
+        /* --- CONTENT --- */
+        main {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        footer {
+            background-color: var(--card);
+            padding: 15px;
+            border-top: 1px solid #e5e7eb;
+            flex-shrink: 0;
+            z-index: 50;
+        }
+
+        .input-group { display: flex; gap: 10px; }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 16px; 
+            outline: none;
+        }
+
+        button.add-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* --- LISTS --- */
+        .nav-list { list-style: none; padding: 0; margin: 0; }
+        
+        .nav-item {
+            background-color: var(--card);
+            margin-bottom: 12px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+
+        .list-info {
+            flex: 1;
+            padding: 20px;
+            cursor: pointer;
+        }
+
+        .list-actions {
+            padding: 20px;
+            cursor: pointer;
+            border-left: 1px solid #f3f4f6;
+            color: var(--gray);
+        }
+
+        .section-title {
+            font-size: 0.85rem;
+            color: var(--gray);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin: 20px 0 10px 5px;
+            font-weight: 700;
+        }
+
+        /* --- ITEMS --- */
+        .todo-container {
+            position: relative; 
+            margin-bottom: 10px;
+            height: 60px;
+            overflow: hidden;
+            border-radius: 10px;
+            background-color: var(--card);
+        }
+
+        .swipe-bg {
+            position: absolute;
+            top: 0; bottom: 0; left: 0; right: 0;
+            background-color: var(--danger);
+            display: flex;
+            align-items: center;
+            padding-left: 20px;
+            color: white;
+            font-weight: bold;
+            z-index: 1;
+        }
+
+        .todo-item {
+            position: relative;
+            background-color: var(--card);
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            z-index: 10;
+            transition: transform 0.1s linear;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .todo-checkbox {
+            width: 24px;
+            height: 24px;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+
+        .todo-text {
+            font-size: 1.1rem;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            /* Allow clicking to edit, but don't block swipe */
+            flex: 1; 
+            padding: 10px 0; /* Increase hit area for tap */
+        }
+
+        .todo-item.checked .todo-text {
+            text-decoration: line-through;
+            color: var(--gray);
+        }
+
+        .empty-msg {
+            text-align: center;
+            color: var(--gray);
+            margin-top: 40px;
+            font-style: italic;
+        }
+
+        /* Desktop Container */
+        @media (min-width: 600px) {
+            body {
+                background-color: #e5e7eb;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+            }
+            #app-container {
+                max-width: 450px;
+                max-height: 90vh;
+                border-radius: 20px;
+                box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+                overflow: hidden;
+                border: 8px solid #333;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <header>
+        <div class="header-left">
+            <button id="back-btn" class="header-btn" onclick="renderHome()">&#8592;</button>
+        </div>
+        <div class="header-center">
+            <h1 id="page-title">My Lists</h1>
+        </div>
+        <div class="header-right">
+            <button id="download-btn" class="header-btn" onclick="downloadCSV()">&#11015;</button>
+        </div>
+    </header>
+
+    <main id="content-area">
+        </main>
+
+    <footer id="input-footer">
+        <div class="input-group">
+            <input type="text" id="new-item-input" placeholder="Add...">
+            <button class="add-btn">Add</button>
+        </div>
+    </footer>
+</div>
+
+<script>
+    // --- STATE & DATA ---
+    const defaultData = {
+        'Groceries': [
+            { id: 1, text: "Apples", checked: false },
+            { id: 2, text: "Bread", checked: true }
+        ]
+    };
+
+    let appData = {};
+    let currentListId = null; 
+
+    function loadData() {
+        const saved = localStorage.getItem('myTodoListData_v6');
+        if (saved) {
+            appData = JSON.parse(saved);
+        } else {
+            appData = JSON.parse(JSON.stringify(defaultData));
+        }
+    }
+
+    function saveData() {
+        localStorage.setItem('myTodoListData_v6', JSON.stringify(appData));
+    }
+
+    // --- DOM ELEMENTS ---
+    const contentArea = document.getElementById('content-area');
+    const pageTitle = document.getElementById('page-title');
+    const backBtn = document.getElementById('back-btn');
+    const downloadBtn = document.getElementById('download-btn');
+    const footer = document.getElementById('input-footer');
+    const inputField = document.getElementById('new-item-input');
+    const addBtn = document.querySelector('.add-btn');
+
+    // --- RENDER FUNCTIONS ---
+    function renderHome() {
+        currentListId = null;
+        pageTitle.innerText = "My Lists";
+        backBtn.style.display = "none";
+        downloadBtn.style.display = "none";
+        
+        inputField.placeholder = "New list name...";
+        inputField.value = "";
+        addBtn.innerText = "Create";
+        
+        let html = '<ul class="nav-list">';
+        const keys = Object.keys(appData);
+
+        if (keys.length === 0) {
+            html += `<div class="empty-msg">No lists. Create one below!</div>`;
+        } else {
+            keys.forEach(key => {
+                const count = appData[key].filter(i => !i.checked).length;
+                html += `
+                    <li class="nav-item">
+                        <div class="list-info" onclick="renderList('${key}')">
+                            <span style="font-size: 1.1rem; font-weight:600;">${key}</span>
+                            <br>
+                            <span style="color: var(--gray); font-size: 0.9em;">${count} items left</span>
+                        </div>
+                        <div class="list-actions" onclick="deleteList('${key}')">
+                            ❌
+                        </div>
+                    </li>
+                `;
+            });
+        }
+        html += '</ul>';
+        contentArea.innerHTML = html;
+    }
+
+    function renderList(listKey) {
+        currentListId = listKey;
+        pageTitle.innerText = listKey;
+        backBtn.style.display = "block";
+        downloadBtn.style.display = "block";
+        
+        inputField.placeholder = "Add item...";
+        inputField.value = "";
+        addBtn.innerText = "Add";
+        
+        const items = appData[listKey];
+        const sortedItems = [...items].sort((a, b) => a.text.localeCompare(b.text));
+        const activeItems = sortedItems.filter(i => !i.checked);
+        const doneItems = sortedItems.filter(i => i.checked);
+
+        let html = '';
+
+        if (activeItems.length > 0) {
+            html += `<div class="section-title">To Do</div>`;
+            activeItems.forEach(item => html += createItemHTML(item));
+        } else if (activeItems.length === 0 && doneItems.length === 0) {
+            html += `<div class="empty-msg">List is empty.</div>`;
+        }
+
+        if (doneItems.length > 0) {
+            html += `<div class="section-title">Completed</div>`;
+            doneItems.forEach(item => html += createItemHTML(item));
+        }
+
+        contentArea.innerHTML = html;
+        attachSwipeListeners();
+    }
+
+    function createItemHTML(item) {
+        return `
+        <div class="todo-container">
+            <div class="swipe-bg">DELETE</div>
+            <div class="todo-item ${item.checked ? 'checked' : ''}" 
+                 data-id="${item.id}">
+                <input type="checkbox" class="todo-checkbox" 
+                       ${item.checked ? 'checked' : ''} 
+                       onchange="toggleCheck(${item.id})">
+                <span class="todo-text" onclick="editItem(${item.id})">${item.text}</span>
+            </div>
+        </div>
+        `;
+    }
+
+    // --- ACTIONS & LOGIC ---
+    function editItem(itemId) {
+        const list = appData[currentListId];
+        const item = list.find(i => i.id === itemId);
+        if (item) {
+            // Simple Prompt for editing
+            const newText = prompt("Edit item:", item.text);
+            if (newText !== null && newText.trim() !== "") {
+                item.text = newText.trim();
+                saveData();
+                renderList(currentListId);
+            }
+        }
+    }
+
+    function downloadCSV() {
+        if (!currentListId) return;
+        const items = appData[currentListId];
+        if (items.length === 0) { alert("List is empty!"); return; }
+
+        let csvContent = "data:text/csv;charset=utf-8,Item Name,Status\n";
+        items.forEach(item => {
+            const status = item.checked ? "Completed" : "Active";
+            const cleanText = `"${item.text.replace(/"/g, '""')}"`;
+            csvContent += `${cleanText},${status}\n`;
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `${currentListId}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    function handleAddAction() {
+        const text = inputField.value.trim();
+        if (!text) return;
+
+        if (currentListId === null) {
+            if (appData[text]) { alert("List exists!"); return; }
+            appData[text] = [];
+            saveData();
+            renderHome();
+        } else {
+            const newItem = { id: Date.now(), text: text, checked: false };
+            appData[currentListId].push(newItem);
+            saveData();
+            renderList(currentListId);
+        }
+    }
+
+    addBtn.onclick = handleAddAction;
+    inputField.addEventListener("keypress", (e) => { if (e.key === "Enter") handleAddAction(); });
+
+    function deleteList(key) {
+        if(confirm(`Delete "${key}"?`)) {
+            delete appData[key];
+            saveData();
+            renderHome();
+        }
+    }
+
+    function toggleCheck(itemId) {
+        const list = appData[currentListId];
+        const item = list.find(i => i.id === itemId);
+        if (item) {
+            item.checked = !item.checked;
+            saveData();
+            renderList(currentListId);
+        }
+    }
+
+    function deleteItem(itemId) {
+        appData[currentListId] = appData[currentListId].filter(i => i.id !== itemId);
+        saveData();
+        setTimeout(() => renderList(currentListId), 150);
+    }
+
+    // --- SWIPE LOGIC ---
+    function attachSwipeListeners() {
+        const items = document.querySelectorAll('.todo-item');
+        items.forEach(item => {
+            let startX = 0;
+            let currentX = 0;
+            let isDragging = false;
+
+            item.addEventListener('touchstart', (e) => {
+                startX = e.touches[0].clientX;
+                isDragging = true;
+                item.style.transition = 'none';
+            });
+
+            item.addEventListener('touchmove', (e) => {
+                if (!isDragging) return;
+                const diff = e.touches[0].clientX - startX;
+                // Only prevent default if actually swiping right
+                if (diff > 10) { 
+                    e.preventDefault();
+                    currentX = diff;
+                    item.style.transform = `translateX(${diff}px)`;
+                }
+            });
+
+            item.addEventListener('touchend', () => {
+                isDragging = false;
+                item.style.transition = 'transform 0.2s ease-out';
+                if (currentX > 150) {
+                    item.style.transform = `translateX(100%)`;
+                    const id = parseInt(item.getAttribute('data-id'));
+                    deleteItem(id);
+                } else {
+                    item.style.transform = `translateX(0)`;
+                }
+                currentX = 0;
+            });
+        });
+    }
+
+    loadData();
+    renderHome();
+
+</script>
+
+</body>
+</html>
